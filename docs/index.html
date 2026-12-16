@@ -136,6 +136,26 @@ dialog::backdrop{background:#16234152}
 @media(max-width:1100px){.wrap{width:calc(100% - 54px)}.grid{gap:14px;grid-template-columns:minmax(0,1fr) 300px}.stack{gap:14px}.side{padding:17px}.top{gap:35px}nav{gap:19px}.legend{gap:10px}.charthead{padding:17px}.figfoot{gap:9px 14px}.figfoot a{margin-left:0}.actions{gap:14px}th,td{padding:12px}.trunc{max-width:170px}}
 @media(max-width:850px){.wrap{width:calc(100% - 34px)}.grid{grid-template-columns:1fr}.heading{align-items:flex-start;flex-direction:column;gap:14px;margin:22px 0 16px}.top{height:auto;flex-wrap:wrap;gap:0;padding:15px 0 0}nav{order:3;width:100%;height:47px;gap:28px}.actions{gap:16px}.actions span{display:none}.brand{font-size:21px;gap:7px}.brand svg{width:30px;height:30px}.primary{padding:7px 10px}.charthead{padding:15px 16px}.side{padding:18px}.plot{height:310px}.toolbar{gap:8px}h1{font-size:24px}.grid>.stack{display:contents}.grid>.stack>.list{order:4}.grid>.stack>.policy{order:3}.grid>.stack>.verdict{order:2}.grid>.stack>.chart{order:1}.tile{padding:15px}.tile strong{font-size:26px}.tiles{gap:10px}.pad{padding:18px}.small-hide{display:none}}
 @media(max-width:540px){.wrap{width:calc(100% - 28px)}.toolbar button{padding:7px 10px;font-size:12px}.pager button{padding:0 7px}.pager button:nth-child(2){font-size:12px;padding:0}.samp{font-size:17px}.charthead .between{align-items:flex-start}.tabs button{padding:3px 8px}.plot{height:280px;margin:8px 9px 3px 3px}.plot svg text,.plot svg .plabel{font-size:10px}.legend{font-size:11px;gap:7px}.figfoot,.listhead{padding:12px 15px}.figfoot{font-size:11px}.tile{padding:13px 10px}.tiles{gap:6px}.tile small{display:block;font-size:11px}.tile strong{font-size:22px}.tile strong span{font-size:12px}.tile .sub{font-size:11px}.top .actions{gap:12px}.card{border-radius:11px}th,td{padding:10px}.trunc{max-width:125px}td:first-child,th:first-child{padding-left:12px}.heading p{font-size:12px}.legend span{gap:4px}.score{font-size:34px}.toolbar .ex{font-size:12px}footer.wrap{font-size:11px}}
+
+.mobile{display:none}
+.figfoot .link{font-size:12px}
+@media(max-width:540px){
+  .mobile{display:inline}
+  .heading p{font-size:11.5px;text-wrap:balance}
+  .heading h1{font-size:23px}
+  .figfoot{row-gap:6px}
+  .side input[type=range]{height:22px}
+  .tile .sub{text-wrap:balance}
+  .trunc{max-width:115px}
+  #toast{white-space:nowrap}
+  #eval .listhead h2{font-size:15px}
+  #eval td,#loop td{font-size:12px}
+  #eval .hbar .track{width:40px}
+  #eval .hbar{min-width:63px;gap:7px}
+  .side select,#search{font-size:16px}
+  .side select{font-size:14px}
+}
+@media(max-width:370px){.brand{font-size:18px}.top .actions{gap:8px}.toolbar{gap:5px}.toolbar button{padding:6px}.pager button{padding:4px}.tabs button{font-size:11px}}
 </style>
 </head>
 <body>
@@ -270,6 +290,36 @@ const locate = (id,ce) => cases.findIndex(c => c.q.id === id && c.ce === ce);
 let state = {index:locate('AG000036',20),model:RUN.winner,drop:false,open:false,
              floor:false,margin:RUN.margin,scale:'sqrt',ref:null,all:false};
 let page, current, timer;
+const args=new URLSearchParams(location.search);
+const preset=locate(args.get('case'),Number(args.get('ce')));
+if(preset>=0){
+  state.index=preset;
+  const model=args.get('model');
+  if(keys.includes(model))state.model=model;
+  const gap=Number(args.get('gap'));
+  if(args.has('gap')&&Number.isInteger(gap)&&gap>=0&&gap<=100)state.margin=gap/100;
+  for(const key of ['open','drop','floor'])state[key]=args.get(key)==='1';
+  if(args.get('scale')==='raw')state.scale='raw';
+  if(cases[preset].refs.some(r=>r.id===args.get('ref')))state.ref=args.get('ref');
+}
+function caseURL(){
+  const {q,ce}=cases[state.index];
+  const params=new URLSearchParams({case:q.id,ce,model:state.model});
+  if(state.margin!==RUN.margin)params.set('gap',String(Math.round(state.margin*100)));
+  for(const key of ['open','drop','floor'])if(state[key])params.set(key,'1');
+  if(state.ref)params.set('ref',state.ref);
+  if(state.scale==='raw')params.set('scale','raw');
+  return 'https://chenxiao-tian.github.io/spectraloop/?'+params;
+}
+function notify(message){
+  $('toast').textContent=message;$('toast').hidden=false;
+  clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2600);
+}
+async function share(){
+  const url=caseURL();
+  try {await navigator.clipboard.writeText(url);notify('已复制当前案例链接');}
+  catch {window.prompt('复制当前案例链接',url);}
+}
 const esc = s => String(s).replace(/[&<>"']/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const fmt = (v,n=4) => v.toFixed(n);
 const pct = (a,b) => b ? fmt(100*a/b,1)+'%' : '—';
@@ -330,9 +380,10 @@ function lab(){
   const refs=c.refs.filter(r=>!state.open||r.id!==c.truth.id);
   const ranks=Engine.rank(q,refs,RUN.models[state.model]);
   const chosen=ranks.find(r=>r.id===state.ref)||ranks[0],ref=byId[chosen.id];
+  if(chosen.id!==state.ref)state.ref=null;
   current={q,c,ranks,chosen,ref};
   const headline=`<div class="heading"><div><h1>跨条件谱图检索</h1>
-    <p>MassBank · Agilent 外部验证集　/　63 张实测谱图 · 126 次检索</p></div>
+    <p>MassBank · Agilent　/　63 张实测谱图 · 126 次检索</p></div>
     <div class="toolbar">
     <button class="ex" data-a="example"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5M10.5 6.5v5m0 1.5v1.5"/></svg>高分误判</button>
     <button data-a="picker">切换案例　⌄</button><div class="pager"><button data-a="prev" aria-label="上一例">❮</button><button data-a="picker" aria-label="案例编号">${String(state.index+1).padStart(3,'0')} <span class="muted">/ 126</span></button><button data-a="next" aria-label="下一例">❯</button></div></div></div>`;
@@ -342,8 +393,9 @@ function lab(){
     <div class="legend"><span><i class="dot"></i>查询谱 <b class="mono">${q.id}</b> · CE ${q.ce}</span>
     <span><i class="dot alt"></i>参考谱 <b class="mono">${ref.id}</b> · CE ${ref.ce}</span></div></div>
     <div class="plot" id="plot"><svg id="svg" role="img" aria-label="镜像谱图，上方蓝色为查询，下方橙色为选中参考谱"></svg><div id="hint" hidden></div></div>
-    <div class="figfoot"><span>匹配峰 <strong>${chosen.pairs.length} 对</strong></span><span>质量容差 <strong>±0.01 Da</strong></span><span>当前参考 <strong>${short(ref.name)}</strong></span><a target="_blank" rel="noopener" href="${source(ref)}">原始记录 ↗</a></div></article>`;
+    <div class="figfoot"><span>匹配峰 <strong>${chosen.pairs.length} 对</strong></span><span>质量容差 <strong>±0.01 Da</strong></span><span>当前参考 <strong>${short(ref.name)}</strong></span><a target="_blank" rel="noopener" href="${source(ref)}">原始记录 ↗</a><button class="link" data-a="share">复制案例链接</button></div></article>`;
   const active=Math.max(4,ranks.findIndex(r=>r.id===chosen.id)+1);
+  if(active>4)state.all=true;
   const selectedRows=(state.all?ranks:ranks.slice(0,active));
   const list=`<article class="card list">
     <div class="between listhead"><div class="line"><h2>候选排名</h2>${tag(ranks.length+' 条')}</div>${link(state.all?'收起列表 ↑':'查看全部 ↓','all')}</div>
@@ -426,7 +478,7 @@ function plot(){
   svg.onpointerleave=()=>{hint.hidden=true;};
 }
 function evaluation(){
-  $('eval').innerHTML=`<div class="heading"><div><h1>模型评测</h1><p>Agilent 独立来源 · 20 种化合物 · 6 个跨条件方向 · 1,566 对谱图</p></div>${modes()}</div>
+  $('eval').innerHTML=`<div class="heading"><div><h1>模型评测</h1><p>Agilent · 20 种化合物 · 6 个方向 · 1,566 对谱图</p></div>${modes()}</div>
     <div class="grid"><div class="stack" id="findings"></div><div class="stack">${policy(false)}
     <div class="card side"><h2>对照实验</h2><p>仅用前体 m/z，取 ±0.01 Da 内唯一候选，原始集命中 <b>${RUN.audit.clean.mass}/126</b>。这个小库的前体质量区分度很高。</p>
     <p>主测试隐藏前体字段，仅比较峰表。峰表中可能仍有前体峰。所有模型都在同来源、同极性的候选中检索。</p>
@@ -445,10 +497,10 @@ function findings(){
     ? `<h2>余弦基线的误判</h2><p>首位未命中 ${n-h} 次。点选其他评分方法后，可以检查它纠正了多少次误判，又新增了多少次错误。</p>`
     : `<h2>${names[k]} 与 Cosine 的逐例对照</h2><p>纠正 ${m.fixes} 次，新增 ${m.losses} 次错误。首位命中率相差 ${fmt((t.hits-h)/n*100,2)} 个百分点，按查询化合物聚类的 95% 自助区间为 [${fmt(m.ci[0],2)}, ${fmt(m.ci[1],2)}] 个百分点。</p>`;
   $('findings').innerHTML=`<div class="tiles">
-  ${tile('首位命中',t.hits,n,pct(t.hits,n)+' · 未经复核')}
+  ${tile('首位命中',t.hits,n,pct(t.hits,n)+' · 排名')}
   ${tile('库内接收',t.accepted,n,'其中 '+t.bad+' 次误接收')}
-  ${tile('库外误接收',t.openBad,n,pct(t.openBad,n)+' · 越低越好')}</div>
-  <article class="card"><div class="between listhead"><h2>同一批查询，七种评分方法</h2><span class="sub small-hide">点选模型查看结果</span></div>
+  ${tile('库外误接收',t.openBad,n,pct(t.openBad,n)+' ↓')}</div>
+  <article class="card"><div class="between listhead"><h2>同一批查询，七种评分方法</h2><span class="sub small-hide">点选模型查看结果</span><span class="sub mobile">左右滑动</span></div>
   <div class="scroll"><table><thead><tr><th>评分方法</th><th>首位命中 / 126</th><th>库内接收</th><th>接收中错误</th><th>库外误接收</th></tr></thead><tbody>
   ${keys.map(key=>`<tr class="click ${k===key?'sel':''}" data-a="choose" data-v="${key}"><td><button>${names[key]}${key===RUN.winner?' '+tag('入选','blue'):''}</button></td><td>${col(r[key].hits)}</td><td>${r[key].accepted}</td><td>${r[key].bad}</td><td>${r[key].openBad}</td></tr>`).join('')}
   </tbody></table></div><div class="cardfoot">同一分差在不同模型上含义不同。分数未经概率校准，横向比较应看命中与误接收次数。</div></article>
@@ -523,21 +575,21 @@ function save(){
   a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
   a.download='SpectraLoop-'+(state.drop?'stress':'original')+'.json';
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
-  $('toast').textContent='已生成含逐例结果的 JSON 报告';$('toast').hidden=false;
-  clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2600);
+  notify('已生成含逐例结果的 JSON 报告');
 }
 $('export').onclick=save;
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-a]');if(!t)return;
   const v=t.dataset.v,a=t.dataset.a;
   switch(a){
+    case 'share':return share();
     case 'prev':return pick(state.index-1,state.open);
     case 'next':return pick(state.index+1,state.open);
     case 'picker':$('search').value='';showChoices();$('picker').showModal();$('search').focus();return;
     case 'close':$('picker').close();return;
     case 'case':$('picker').close();return pick(+v,state.open);
     case 'example':state.model='cosine';state.drop=state.floor=false;state.margin=0.05;return pick(locate('AG000060',20));
-    case 'all':state.all=!state.all;break;
+    case 'all':state.all=!state.all;if(!state.all)state.ref=null;break;
     case 'ref':state.ref=v;break;
     case 'clean':case 'drop':state.drop=a==='drop';state.ref=null;break;
     case 'raw':case 'sqrt':state.scale=a;break;

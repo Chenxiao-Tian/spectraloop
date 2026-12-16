@@ -1,6 +1,6 @@
 # SpectraLoop
 
-[**打开交互演示**](https://chenxiao-tian.github.io/spectraloop/) · [模型评测](https://chenxiao-tian.github.io/spectraloop/#eval) · [实验设计 / Methods](METHODS.md) · [数据来源](data/README.md) · [MIT](LICENSE)
+[**打开交互演示**](https://chenxiao-tian.github.io/spectraloop/) · [直达误判案例](https://chenxiao-tian.github.io/spectraloop/?case=AG000060&ce=20&model=cosine) · [模型评测](https://chenxiao-tian.github.io/spectraloop/#eval) · [实验设计 / Methods](METHODS.md) · [数据来源](data/README.md) · [MIT](LICENSE)
 
 ![SpectraLoop · Two measured Imazapyr spectra from MassBank](media/mirror.svg)
 

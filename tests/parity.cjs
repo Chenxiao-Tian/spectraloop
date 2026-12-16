@@ -52,8 +52,11 @@ function pick(ranked, margin = 0) {
   return gap > 1e-9 && gap + 1e-9 >= margin ? ranked[0].id : null;
 }
 
+const report = require('../data/run.json');
 let decisions = 0;
 for (const condition of ['clean', 'drop']) {
+  const gated = Object.fromEntries(Object.keys(models).map(m =>
+    [m, {accepted: 0, wrongAccepted: 0, openFalse: 0}]));
   const cases = queries[condition];
   assert.equal(cases.length, 126);
   assert.equal(new Set(cases.map(row => row.q + '/' + row.ce)).size, cases.length);
@@ -74,9 +77,17 @@ for (const condition of ['clean', 'drop']) {
         falseAccept: pick(ranked.filter(r => r.id !== row.target), 0.05) !== null,
       };
       assert.deepEqual(trial, row.trials[name], `${condition} ${q.id} CE${row.ce} ${name}`);
+      const accepts = list => pick(list, .05) !== null && list[0].score > report.floors[name]+1e-9;
+      const tally = gated[name];
+      if (accepts(ranked)) {
+        tally.accepted++;
+        if (!trial.correct) tally.wrongAccepted++;
+      }
+      if (accepts(ranked.filter(r => r.id !== row.target))) tally.openFalse++;
       decisions++;
     }
   }
+  assert.deepEqual(gated, report.audit[condition].withFloor);
 }
 
 const q = {peaks: [[50, 1], [50.005, 2]]};

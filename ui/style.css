@@ -129,3 +129,23 @@ dialog::backdrop{background:#16234152}
 @media(max-width:1100px){.wrap{width:calc(100% - 54px)}.grid{gap:14px;grid-template-columns:minmax(0,1fr) 300px}.stack{gap:14px}.side{padding:17px}.top{gap:35px}nav{gap:19px}.legend{gap:10px}.charthead{padding:17px}.figfoot{gap:9px 14px}.figfoot a{margin-left:0}.actions{gap:14px}th,td{padding:12px}.trunc{max-width:170px}}
 @media(max-width:850px){.wrap{width:calc(100% - 34px)}.grid{grid-template-columns:1fr}.heading{align-items:flex-start;flex-direction:column;gap:14px;margin:22px 0 16px}.top{height:auto;flex-wrap:wrap;gap:0;padding:15px 0 0}nav{order:3;width:100%;height:47px;gap:28px}.actions{gap:16px}.actions span{display:none}.brand{font-size:21px;gap:7px}.brand svg{width:30px;height:30px}.primary{padding:7px 10px}.charthead{padding:15px 16px}.side{padding:18px}.plot{height:310px}.toolbar{gap:8px}h1{font-size:24px}.grid>.stack{display:contents}.grid>.stack>.list{order:4}.grid>.stack>.policy{order:3}.grid>.stack>.verdict{order:2}.grid>.stack>.chart{order:1}.tile{padding:15px}.tile strong{font-size:26px}.tiles{gap:10px}.pad{padding:18px}.small-hide{display:none}}
 @media(max-width:540px){.wrap{width:calc(100% - 28px)}.toolbar button{padding:7px 10px;font-size:12px}.pager button{padding:0 7px}.pager button:nth-child(2){font-size:12px;padding:0}.samp{font-size:17px}.charthead .between{align-items:flex-start}.tabs button{padding:3px 8px}.plot{height:280px;margin:8px 9px 3px 3px}.plot svg text,.plot svg .plabel{font-size:10px}.legend{font-size:11px;gap:7px}.figfoot,.listhead{padding:12px 15px}.figfoot{font-size:11px}.tile{padding:13px 10px}.tiles{gap:6px}.tile small{display:block;font-size:11px}.tile strong{font-size:22px}.tile strong span{font-size:12px}.tile .sub{font-size:11px}.top .actions{gap:12px}.card{border-radius:11px}th,td{padding:10px}.trunc{max-width:125px}td:first-child,th:first-child{padding-left:12px}.heading p{font-size:12px}.legend span{gap:4px}.score{font-size:34px}.toolbar .ex{font-size:12px}footer.wrap{font-size:11px}}
+
+.mobile{display:none}
+.figfoot .link{font-size:12px}
+@media(max-width:540px){
+  .mobile{display:inline}
+  .heading p{font-size:11.5px;text-wrap:balance}
+  .heading h1{font-size:23px}
+  .figfoot{row-gap:6px}
+  .side input[type=range]{height:22px}
+  .tile .sub{text-wrap:balance}
+  .trunc{max-width:115px}
+  #toast{white-space:nowrap}
+  #eval .listhead h2{font-size:15px}
+  #eval td,#loop td{font-size:12px}
+  #eval .hbar .track{width:40px}
+  #eval .hbar{min-width:63px;gap:7px}
+  .side select,#search{font-size:16px}
+  .side select{font-size:14px}
+}
+@media(max-width:370px){.brand{font-size:18px}.top .actions{gap:8px}.toolbar{gap:5px}.toolbar button{padding:6px}.pager button{padding:4px}.tabs button{font-size:11px}}
